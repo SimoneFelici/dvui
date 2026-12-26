@@ -162,18 +162,16 @@ pub const Entry = struct {
                     return Error.FontError;
                 };
 
-                const ascender = @as(f32, @floatFromInt(face.*.ascender)) / 64.0;
-                const ss = @as(f32, @floatFromInt(face.*.size.*.metrics.y_scale)) / 0x10000;
-                const fascent = ascender * ss;
-                const descender = @as(f32, @floatFromInt(face.*.descender)) / 64.0;
-                const descent = descender * ss;
+                const metrics = face.*.size.*.metrics;
+                const ascent = @as(f32, @floatFromInt(metrics.ascender)) / 64.0;
+                const descent = @as(f32, @floatFromInt(metrics.descender)) / 64.0;
 
                 var entry: Entry = .{
                     .face = face,
                     .name = fname,
                     .scaleFactor = 1.0, // not used with freetype
-                    .height = fascent - descent,
-                    .ascent = @trunc(fascent), // cheat ascent a bit, must be an integer
+                    .height = ascent - descent,
+                    .ascent = ascent,
                     .em_height = undefined, // below
                     .glyph_info_ascii = undefined,
                 };
@@ -187,6 +185,12 @@ pub const Entry = struct {
                 if (M.h <= font.size or pixel_size == min_pixel_size) {
                     //std.debug.print("{s} pixel_size {d} ascent {d} descent {d} height {d}\n", .{fname, pixel_size, ascent, descent, ascent - descent});
                     entry.em_height = M.h;
+
+                    // center the text by using the font's capital 'M'
+                    const space = @ceil((entry.height - M.h) / 2);
+                    entry.ascent = M.h + space;
+                    entry.height = M.h + 2 * space;
+
                     // set after sizing so synthetic bold renders at the correct size
                     entry.embolden = embolden;
                     break :blk entry;
